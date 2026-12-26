@@ -1,0 +1,286 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Pyramid Solitaire of SPLORR!!</title>
+<style>
+  :root { --bg: #10231b; --fg: #f0ead8; --dim: #a2b3a4; --line: #2c4a3b; --spot: #183527; --btn: #6b2f35; --btn-hover: #874049; --gold: #f2c14e; --good: #9cc48a; }
+  * { box-sizing: border-box; }
+  body { margin: 0; background: var(--bg); color: var(--fg); font: 18px/1.45 Georgia, "Times New Roman", serif; }
+  main { max-width: 66rem; margin: 0 auto; padding: 14px; min-height: 85vh; display: grid; gap: 14px 32px; align-items: start; }
+  main.table { grid-template-columns: min(62vw, calc((100vh - 90px) * 1.22), 680px) minmax(15rem, 1fr); }
+  main:not(.table) { max-width: 38rem; }
+  h1 { font-size: 1.4rem; margin: 0 0 0.6rem; }
+  p { margin: 0 0 0.7rem; }
+  .stat { color: var(--dim); font-size: 0.95rem; margin-bottom: 0.4rem; }
+  .good { border-left: 3px solid var(--good); padding-left: 0.6rem; }
+  .buttons { display: flex; flex-wrap: wrap; gap: 0.5rem; margin: 0.9rem 0; }
+  button { font: inherit; color: var(--fg); background: var(--btn); border: 0; border-radius: 6px; cursor: pointer; }
+  .buttons button { font-size: 1rem; padding: 0.5rem 0.85rem; }
+  .buttons button:hover { background: var(--btn-hover); }
+  button:focus-visible { outline: 3px solid var(--gold); outline-offset: 1px; }
+  #cards { container-type: inline-size; }
+  #board { position: relative; height: 80cqw; }
+  .card, .place { position: absolute; width: 13.4cqw; height: 17.4cqw; border-radius: 1.4cqw; padding: 0; line-height: 1; }
+  .card { background: #f7f2e4; color: #1c1c22; font-weight: bold; border: 0.25cqw solid #8d8570; text-align: left; }
+  .card.red { color: #b3202c; }
+  .card b { position: absolute; left: 1.1cqw; top: 1cqw; font-size: 5.6cqw; }
+  .card i { position: absolute; font-style: normal; font-weight: normal; font-family: "DejaVu Sans", "Segoe UI Symbol", "Apple Symbols", "Noto Sans Symbols 2", "Noto Sans Symbols", serif; }
+  .card .small { right: 1cqw; top: 1.2cqw; font-size: 4.8cqw; }
+  .card .big { left: 0; right: 0; bottom: 1cqw; text-align: center; font-size: 8cqw; }
+  .card.covered { background: #b9b6a5; cursor: default; }
+  .card.free:hover { background: #fffdf5; box-shadow: 0 0 0 0.5cqw #d9c98f; }
+  .card.picked { box-shadow: 0 0 0 0.8cqw var(--gold); transform: translateY(-1cqw); }
+  .place { border: 2px dashed #3d6350; color: var(--dim); font-size: 3cqw; display: flex; align-items: center; justify-content: center; text-align: center; }
+  .pile { background: repeating-linear-gradient(45deg, #6b2f35 0 1.2cqw, #7d3a41 1.2cqw 2.4cqw); border: 0.5cqw solid #f7f2e4; color: #fff; font-size: 6cqw; font-weight: bold; text-shadow: 0 0 1cqw #000, 0 0 1cqw #000; }
+  .pile.over { background: var(--spot); border: 2px dashed var(--gold); font-size: 3.2cqw; color: var(--gold); text-shadow: none; }
+  .pile:disabled { cursor: default; border-color: #3d6350; color: var(--dim); }
+  .tell { position: absolute; left: 0; top: 18.6cqw; width: 27.7cqw; text-align: center; color: var(--dim); font-size: 2.9cqw; line-height: 1.2; }
+  .cleared { position: absolute; left: 0; right: 0; top: 34cqw; text-align: center; font-size: 11cqw; font-weight: bold; color: var(--gold); animation: land 0.6s cubic-bezier(0.2, 1.6, 0.4, 1) both; }
+  .away { pointer-events: none; z-index: 60; animation: away 0.35s ease-in forwards; }
+  .bit { position: absolute; width: 1.6cqw; height: 1.6cqw; pointer-events: none; animation: bit 1.4s cubic-bezier(0.1, 0.7, 0.5, 1) forwards; }
+  @keyframes away { to { transform: translateY(-6cqw) scale(1.15) rotate(8deg); opacity: 0; } }
+  @keyframes land { from { transform: scale(0.2); opacity: 0; } }
+  @keyframes bit { to { transform: translate(var(--x), var(--y)) rotate(500deg); opacity: 0; } }
+  @media (prefers-reduced-motion: reduce) { .away, .bit { display: none; } .cleared { animation: none; } .card.picked { transform: none; } }
+  footer { max-width: 62rem; margin: 0 auto; padding: 14px; text-align: center; font-size: 0.8rem; color: var(--dim); }
+  footer a { color: var(--dim); }
+  @media (max-width: 760px) {
+    main, main.table { padding: 10px; grid-template-columns: minmax(0, 1fr); }
+    .tell { font-size: 3.4cqw; }
+  }
+</style>
+</head>
+<body>
+<main id="game"><div id="cards" hidden><div id="board" role="group" aria-label="The cards"></div></div><section id="panel"></section></main>
+<footer>
+  Pyramid Solitaire of SPLORR!! by TheGrumpyGameDev. Code and words made by an AI agent (Claude Code) at the author's direction.<span class="ll-only" hidden> Feedback by LootLocker.</span>
+  <br><a href="#" id="sound"></a> · <span class="ll-only" hidden><a href="#" id="feedback-link">Send feedback</a> · </span><a href="https://thegrumpygamedev.itch.io/">itch.io</a> · <a href="https://playdeezgames.github.io/oeuvre-of-splorr/">more metaphors</a>
+</footer>
+<script src="odin.js"></script>
+<script src="lootlocker.js"></script>
+<script>
+// Feedback (the shared SPLORR!! LootLocker form, splorr/Tech/LootLocker.md in the vault). The link stays
+// hidden until LL_KEY is filled in; making the LootLocker game is the user's call.
+const LL_DOMAIN = "";
+const LL_KEY = "";
+const feedback = LL_KEY ? LootLocker({
+  domain: LL_DOMAIN, key: LL_KEY, version: "0.1.0", idKey: "pyramid-solitaire:ll-player",
+}).feedbackDialog({ game: "Pyramid Solitaire of SPLORR!!" }) : null;
+if (feedback) {
+  document.querySelectorAll(".ll-only").forEach((el) => { el.hidden = false; });
+  document.getElementById("feedback-link").addEventListener("click", (e) => { e.preventDefault(); feedback.open(); });
+}
+</script>
+<script>
+"use strict";
+(() => {
+  // Orders and numbers must match odin/screens.odin; the_page_tables_match pins them.
+  const KIND = ["h1", "text", "stat", "good", "button"];
+  const RANK = ["A", "2", "3", "4", "5", "6", "7", "8", "9", "10", "J", "Q", "K"];
+  const NOISE = [null, "deal", "pick", "wrong", "pair", "king", "turn", "over", "back", "stuck", "won"];
+  const DEAL = 4, PICK = 5, PILE = 6, BACK = 7;
+  const SUIT = [["♠", "spades"], ["♥", "hearts"], ["♦", "diamonds"], ["♣", "clubs"]];
+  const PYRAMID = 28, STEP = 100 / 7, DOWN = 10.2; // sizes in hundredths of the board's width
+  const GAME = "pyramid-solitaire:game", QUIET = "pyramid-solitaire:quiet";
+  const root = document.getElementById("game"), box = document.getElementById("cards"), board = document.getElementById("board"), panel = document.getElementById("panel");
+  const memory = new odin.WasmMemoryInterface();
+  const act = (action, arg = 0) => memory.exports.on_click(action, arg);
+  const bytes = (ptr, len) => new Uint8Array(memory.memory.buffer, ptr, len);
+  let elems = [], cards = [], pile = null;
+
+  // --- Sounds
+  const soundButton = document.getElementById("sound");
+  let audio = null, quiet = false;
+  try { quiet = localStorage.getItem(QUIET) === "1"; } catch { /* private window */ }
+  const note = (freq, at, length, gain, wave = "triangle", slide = freq) => {
+    const t = audio.currentTime + 0.01 + at, osc = audio.createOscillator(), g = audio.createGain();
+    osc.type = wave;
+    osc.frequency.setValueAtTime(freq, t);
+    osc.frequency.exponentialRampToValueAtTime(slide, t + length);
+    g.gain.setValueAtTime(gain, t);
+    g.gain.exponentialRampToValueAtTime(0.0001, t + length);
+    osc.connect(g).connect(audio.destination);
+    osc.start(t);
+    osc.stop(t + length);
+  };
+  // A card is a short breath of filtered noise.
+  const flick = (at, gain = 0.25, freq = 2600) => {
+    const t = audio.currentTime + 0.01 + at, n = Math.floor(audio.sampleRate * 0.05), buffer = audio.createBuffer(1, n, audio.sampleRate), data = buffer.getChannelData(0);
+    for (let i = 0; i < n; i++) data[i] = (Math.random() * 2 - 1) * (1 - i / n) ** 2;
+    const src = audio.createBufferSource(), filter = audio.createBiquadFilter(), g = audio.createGain();
+    src.buffer = buffer;
+    filter.type = "bandpass";
+    filter.frequency.value = freq;
+    g.gain.value = gain;
+    src.connect(filter).connect(g).connect(audio.destination);
+    src.start(t);
+  };
+  const PLAY = {
+    deal: () => { for (let i = 0; i < 9; i++) flick(i * 0.055, 0.3, 2000 + i * 120); },
+    pick: () => note(520, 0, 0.07, 0.08, "triangle", 640),
+    wrong: () => { note(520, 0, 0.07, 0.08, "triangle", 440); flick(0, 0.15); },
+    pair: () => { flick(0, 0.3); note(523.25, 0.02, 0.14, 0.1); note(783.99, 0.1, 0.24, 0.1); },
+    king: () => { flick(0, 0.3); [392, 523.25, 659.26].forEach((f, i) => note(f, 0.02 + i * 0.07, 0.2, 0.09)); },
+    turn: () => flick(0, 0.4, 2200),
+    over: () => { for (let i = 0; i < 5; i++) flick(i * 0.04, 0.3, 2600 - i * 250); },
+    back: () => note(560, 0, 0.16, 0.09, "triangle", 260),
+    stuck: () => [349.23, 311.13, 233.08].forEach((f, i) => note(f, 0.1 + i * 0.18, i === 2 ? 0.6 : 0.2, 0.1)),
+    won: () => {
+      [523.25, 587.33, 659.26, 783.99, 880, 1046.5].forEach((f, i) => note(f, i * 0.08, 0.2, 0.1));
+      [523.25, 659.26, 783.99, 1046.5].forEach((f) => note(f, 0.55, 1.2, 0.08));
+      note(130.81, 0.55, 1.2, 0.16);
+    },
+  };
+  const play = (name) => {
+    if (quiet || !name) return;
+    try {
+      audio ??= new AudioContext();
+      if (audio.state === "suspended") audio.resume();
+      PLAY[name]();
+    } catch { /* no sound here */ }
+  };
+  const showSound = () => { soundButton.textContent = `Sound is ${quiet ? "off" : "on"} (M)`; };
+  const mute = () => {
+    quiet = !quiet;
+    try { localStorage.setItem(QUIET, quiet ? "1" : "0"); } catch { /* not kept */ }
+    if (quiet) audio?.suspend(); else play("pick");
+    showSound();
+  };
+  soundButton.addEventListener("click", (e) => { e.preventDefault(); mute(); });
+  showSound();
+
+  // --- The cards
+  const make = (tag, cls, text) => {
+    const el = document.createElement(tag);
+    if (cls) el.className = cls;
+    if (text !== undefined) el.textContent = text;
+    return el;
+  };
+  const put = (el, x, y) => { el.style.left = x + "cqw"; el.style.top = y + "cqw"; return el; };
+  const rowOf = (p) => { let r = 0; while ((r + 1) * (r + 2) / 2 <= p) r++; return r; };
+  const where = (p) => {
+    if (p >= PYRAMID) return [STEP + 0.4, 0.6]; // the pile's face-up card
+    const row = rowOf(p), i = p - row * (row + 1) / 2;
+    return [(6 - row) * STEP / 2 + i * STEP + 0.4, row * DOWN + 0.6];
+  };
+  const face = ({ place, card, free, picked }) => {
+    const suit = Math.floor(card / 13), sign = SUIT[suit][0] + "\uFE0E";
+    const el = make("button", ["card", suit === 1 || suit === 2 ? "red" : "", free ? "free" : "covered", picked ? "picked" : ""].join(" "));
+    el.type = "button";
+    el.append(make("b", "", RANK[card % 13]), make("i", "small", sign));
+    if (free) el.append(make("i", "big", sign)); // the next row hides the rest of a covered one
+    const row = rowOf(place);
+    el.setAttribute("aria-label", `${RANK[card % 13]} of ${SUIT[suit][1]}, ${place >= PYRAMID ? "from the pile" : `row ${row + 1}, card ${place - row * (row + 1) / 2 + 1}`}${free ? "" : ", covered"}`);
+    if (free) { el.setAttribute("aria-pressed", picked); el.addEventListener("click", () => act(PICK, place)); } else el.tabIndex = -1;
+    el.dataset.place = place;
+    return put(el, ...where(place));
+  };
+  const drawPile = () => {
+    const { left, overs, usable } = pile, turnOver = usable && !left;
+    const el = put(make("button", "place pile" + (left ? "" : " over"), left || (turnOver ? "turn it over" : "that's it")), 0.4, 0.6);
+    el.type = "button";
+    el.disabled = !usable;
+    el.dataset.place = "pile";
+    el.setAttribute("aria-label", left ? `The pile, ${left} left: turn a card` : turnOver ? "Turn the pile over" : "The pile is used up");
+    el.addEventListener("click", () => act(PILE));
+    const again = overs === 0 ? "last time through" : overs === 1 ? "once more after this" : `${overs} more times after this`;
+    return [el, make("div", "tell", again)];
+  };
+  let shown = new Map(); // place -> card data, from the last drawing
+  const drawCards = (noise) => {
+    const focused = board.contains(document.activeElement) ? document.activeElement.dataset.place : null;
+    const now = new Map(cards.map((c) => [c.place, c]));
+    const gone = noise === "pair" || noise === "king" || noise === "won" ? [...shown.values()].filter((c) => !now.has(c.place)) : [];
+    board.replaceChildren(...drawPile());
+    if (!cards.some((c) => c.place >= PYRAMID)) board.append(put(make("div", "place"), STEP + 0.4, 0.6));
+    for (const c of cards) board.append(face(c));
+    for (const c of gone) {
+      const el = face({ ...c, free: true, picked: false });
+      el.classList.replace("free", "away");
+      el.tabIndex = -1;
+      el.setAttribute("aria-hidden", "true");
+      el.addEventListener("animationend", () => el.remove());
+      board.append(el);
+    }
+    if (!cards.some((c) => c.place < PYRAMID)) board.append(make("div", "cleared", "Cleared!"));
+    if (noise === "won") {
+      for (let i = 0; i < 70; i++) {
+        const bit = put(make("div", "bit"), 50, 40), way = Math.random() * 2 * Math.PI, far = 15 + Math.random() * 40;
+        bit.style.background = ["#f2c14e", "#b3202c", "#f7f2e4", "#9cc48a"][i % 4];
+        bit.style.setProperty("--x", Math.cos(way) * far + "cqw");
+        bit.style.setProperty("--y", Math.sin(way) * far * 0.8 + "cqw");
+        bit.addEventListener("animationend", () => bit.remove());
+        board.append(bit);
+      }
+    }
+    shown = now;
+    if (focused !== null) (board.querySelector(`button[data-place="${focused}"]:not(.covered, .away, :disabled)`) ?? board.querySelector(".pile:not(:disabled), .free"))?.focus({ preventScroll: true });
+  };
+
+  const render = (n) => {
+    const focused = panel.contains(document.activeElement) ? document.activeElement.dataset.action : null, noise = NOISE[n];
+    root.className = pile ? "table" : "";
+    box.hidden = !pile;
+    if (pile) drawCards(noise); else shown = new Map();
+    const row = make("div", "buttons");
+    panel.replaceChildren();
+    for (const e of elems) {
+      const kind = KIND[e.kind];
+      if (kind === "button") {
+        const el = make("button", "", e.text);
+        el.type = "button";
+        el.dataset.action = e.action;
+        el.addEventListener("click", () => act(e.action));
+        row.append(el);
+      } else {
+        const el = make(kind === "h1" ? "h1" : "p", kind === "h1" ? "" : kind, e.text);
+        if (kind === "good") el.setAttribute("role", "status");
+        panel.append(el);
+      }
+    }
+    panel.append(row);
+    if (focused) panel.querySelector(`[data-action="${focused}"]`)?.focus({ preventScroll: true });
+    play(noise);
+  };
+
+  // D or the down arrow turns a card; Z, U or Backspace takes one back; N deals; M is the sound.
+  window.addEventListener("keydown", (e) => {
+    if (e.ctrlKey || e.metaKey || e.altKey || document.querySelector("dialog[open]")) return;
+    if (/^(INPUT|TEXTAREA|SELECT)$/.test(e.target.tagName)) return;
+    const key = e.key.toLowerCase(), offered = (action) => panel.querySelector(`[data-action="${action}"]`);
+    if (key === "m") { if (!e.repeat) mute(); }
+    else if (box.hidden) return;
+    else if (key === "d" || key === "arrowdown") act(PILE);
+    else if ((key === "z" || key === "u" || key === "backspace") && offered(BACK)) act(BACK);
+    else if (key === "n" && !e.repeat && offered(DEAL)) act(DEAL);
+    else return;
+    e.preventDefault();
+  });
+
+  odin.runWasm("game.wasm", null, {
+    env: {
+      now_ms: () => Date.now(),
+      load_game: (ptr, len) => {
+        try {
+          const kept = atob(localStorage.getItem(GAME) || "");
+          if (kept.length !== len) return false;
+          bytes(ptr, len).set(Uint8Array.from(kept, (c) => c.charCodeAt(0)));
+          return true;
+        } catch { return false; }
+      },
+      save_game: (ptr, len) => {
+        try { localStorage.setItem(GAME, btoa(String.fromCharCode(...bytes(ptr, len)))); } catch { /* private window: not kept */ }
+      },
+      dom_clear: () => { elems = []; cards = []; pile = null; },
+      dom_add: (kind, action, ptr, len) => { elems.push({ kind, action, text: memory.loadString(ptr, len) }); },
+      dom_card: (place, card, free, picked) => { cards.push({ place, card, free: !!free, picked: !!picked }); },
+      dom_pile: (left, overs, usable) => { pile = { left, overs, usable: !!usable }; },
+      dom_end: render,
+    },
+  }, memory);
+})();
+</script>
+</body>
+</html>
