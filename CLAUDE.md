@@ -23,6 +23,6 @@ tools/pages.sh           # tests, size build, copy into docs/ for GitHub Pages; 
 
 ## Rules
 
-- On GitHub Pages since December 26, 2026: https://playdeezgames.github.io/pyramid-solitaire-of-splorr/ (public repo, `main` `/docs`). To update it run `tools/pages.sh`, commit `docs/` and push, on the user's word. No itch.io page or booking.
+- On GitHub Pages since December 26, 2026: https://playdeezgames.github.io/pyramid-solitaire-of-splorr/ (public repo, `main` `/docs`). To update it run `tools/pages.sh`, commit `docs/` and push, on the user's word. No itch.io page yet; first release booked February 16, 2027 (Coxswain 115).
 - Never `git push` or ship unless the user says so.
 - In page copy it is a "Metaphor", never a "Game".
